@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>말렌카 블로그 글 생성기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;500&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F4; --surface: #FFFFFF; --border: #E8E2D8; --border-dark: #C8BFA8;
+    --text: #1A1612; --text-muted: #7A6E62; --text-hint: #B0A898;
+    --amber: #C8860A; --amber-light: #FDF3DC; --accent: #8B5E0A;
+    --tag-on-bg: #FDF3DC; --tag-on-text: #8B5E0A; --tag-on-border: #E8C46A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.7; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 400; color: var(--text); }
+  .logo span { color: var(--amber); }
+  .header-badge { font-size: 11px; color: var(--text-muted); border: 1px solid var(--border); padding: 3px 10px; border-radius: 99px; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; display: grid; grid-template-columns: 380px 1fr; gap: 2rem; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .panel-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .panel-title { font-size: 13px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .panel-body { padding: 1.5rem; }
+  .field { margin-bottom: 1.25rem; }
+  label { font-size: 12px; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+  select, textarea { width: 100%; font-family: 'Noto Sans KR', sans-serif; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; outline: none; transition: border-color 0.15s; appearance: none; -webkit-appearance: none; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237A6E62' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+  select:focus, textarea:focus { border-color: var(--amber); background: #FFFDF7; }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 12px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--border-dark); cursor: pointer; color: var(--text-muted); background: var(--surface); transition: all 0.15s; user-select: none; font-family: 'Noto Sans KR', sans-serif; }
+  .tag:hover { border-color: var(--amber); color: var(--accent); }
+  .tag.on { background: var(--tag-on-bg); color: var(--tag-on-text); border-color: var(--tag-on-border); font-weight: 500; }
+  .gen-btn { width: 100%; padding: 14px; font-size: 14px; font-weight: 500; font-family: 'Noto Sans KR', sans-serif; background: var(--text); color: var(--bg); border: none; border-radius: 8px; cursor: pointer; margin-top: 1.5rem; transition: background 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .gen-btn:hover { background: #2D2720; }
+  .gen-btn:disabled { background: var(--border-dark); cursor: not-allowed; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .output-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: sticky; top: 80px; }
+  .output-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: space-between; }
+  .output-meta { display: flex; align-items: center; gap: 10px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-dark); transition: background 0.3s; }
+  .status-dot.ready { background: #5CAF6E; }
+  .status-dot.loading { background: var(--amber); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.4;} }
+  .status-text { font-size: 12px; color: var(--text-muted); }
+  .action-btns { display: flex; gap: 6px; align-items: center; }
+  .word-badge { font-size: 11px; color: var(--text-hint); padding: 3px 8px; border: 1px solid var(--border); border-radius: 99px; }
+  .action-btn { font-size: 12px; font-family: 'Noto Sans KR', sans-serif; padding: 5px 12px; border: 1px solid var(--border-dark); border-radius: 6px; background: var(--surface); color: var(--text-muted); cursor: pointer; transition: all 0.15s; }
+  .action-btn:hover { background: var(--bg); }
+  .action-btn.copied { color: var(--accent); border-color: var(--tag-on-border); background: var(--tag-on-bg); }
+  .output-body { padding: 2rem; min-height: 400px; max-height: 60vh; overflow-y: auto; font-size: 14px; line-height: 1.9; color: var(--text); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; color: var(--text-hint); gap: 12px; }
+  .empty-icon { width: 48px; height: 48px; border: 1.5px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; opacity: 0.5; }
+  .empty-state p { font-size: 13px; }
+  .edit-section { border-top: 1px solid var(--border); padding: 1.25rem 1.5rem; background: var(--bg); display: none; }
+  .edit-section.show { display: block; }
+  .edit-label { font-size: 12px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .edit-row { display: flex; gap: 8px; }
+  .edit-input { flex: 1; font-family: 'Noto Sans KR', sans-serif; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; outline: none; }
+  .edit-input:focus { border-color: var(--amber); }
+  .edit-btn { padding: 8px 16px; font-size: 13px; font-family: 'Noto Sans KR', sans-serif; font-weight: 500; background: var(--accent); color: white; border: none; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: opacity 0.15s; }
+  .edit-btn:hover { opacity: 0.85; }
+  .edit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .output-body::-webkit-scrollbar { width: 4px; }
+  .output-body::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 2px; }
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: var(--text-hint); border-top: 1px solid var(--border); margin-top: 2rem; }
+  @media (max-width: 800px) { .container { grid-template-columns: 1fr; } .output-panel { position: static; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Marlenka <span>✦</span> Blog Writer</div>
+  <div class="header-badge">B2B 카페 납품 콘텐츠 생성기</div>
+</header>
+<div class="container">
+  <div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">글 조건 설정</div></div>
+      <div class="panel-body">
+        <div class="field">
+          <label>글 유형</label>
+          <select id="type">
+            <option value="납품 케이크 실무 정보 (유통기한, 보관법, 운영 편의성)">납품 케이크 실무 정보</option>
+            <option value="말렌카 허니케이크·허니너겟 제품 소개 및 후기">말렌카 제품 소개</option>
+            <option value="카페 수익 개선 팁 (원가율, 회전율, 메뉴 구성)">카페 수익 개선 팁</option>
+            <option value="계절/트렌드 연계 콘텐츠">계절/트렌드 연계</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>시즌</label>
+          <select id="season">
+            <option value="봄 (3–5월)">봄 (3–5월)</option>
+            <option value="여름 (6–8월)">여름 (6–8월)</option>
+            <option value="가을 (9–11월)">가을 (9–11월)</option>
+            <option value="겨울 (12–2월)">겨울 (12–2월)</option>
+            <option value="연중 무관" selected>연중 무관</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>강조 포인트</label>
+          <div class="tags" id="tags">
+            <span class="tag on" data-v="상온보관 시 2년 유통기한">2년 유통기한</span>
+            <span class="tag" data-v="해동시간 불필요 (0초 서빙)">해동시간 불필요</span>
+            <span class="tag" data-v="로스율 제로">로스율 제로</span>
+            <span class="tag" data-v="사업자가격으로 저렴하게 공급받아 카페 판매시 높은 수익 창출">원가절감·수익창출</span>
+            <span class="tag" data-v="파티시에 불필요 (별도 기술 없이 서빙 가능)">파티시에 필요없음</span>
+            <span class="tag" data-v="유럽에서 검증된 브랜드로 맛·위생·브랜딩 모두 해결">유럽 검증 브랜드</span>
+            <span class="tag" data-v="카페 점주 전용 마케팅툴 제공 (대형배너, 테이블배너, POP 등)">마케팅툴 제공</span>
+            <span class="tag" data-v="허니너겟은 커피와 세트 구성으로 가격허들 낮추고 마진 확보 가능">허니너겟 세트 수익</span>
+            <span class="tag" data-v="완제품 그대로 판매 가능">완제품 판매 가능</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>추가 요청</label>
+          <textarea id="extra" placeholder="예: 신규 창업자 대상으로 / 수치 데이터 많이 / 꿀케이크 중심으로"></textarea>
+        </div>
+        <button class="gen-btn" id="genBtn" onclick="generate()">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">블로그 글 생성하기</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="output-panel">
+    <div class="output-header">
+      <div class="output-meta">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-text" id="statusText">조건을 설정하고 생성 버튼을 눌러주세요</span>
+      </div>
+      <div class="action-btns">
+        <span class="word-badge" id="wordBadge" style="display:none"></span>
+        <button class="action-btn" id="copyBtn" onclick="copyText()" style="display:none">복사</button>
+        <button class="action-btn" onclick="downloadText()" style="display:none" id="dlBtn">다운로드</button>
+      </div>
+    </div>
+    <div class="output-body" id="outputBody">
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <p>생성된 글이 여기에 표시됩니다</p>
+      </div>
+    </div>
+    <div class="edit-section" id="editSection">
+      <div class="edit-label">이 글 수정하기</div>
+      <div class="edit-row">
+        <input class="edit-input" id="editInput" type="text" placeholder="예: 제목 더 임팩트 있게 / 허니너겟 내용 더 추가해줘 / 더 짧게 줄여줘">
+        <button class="edit-btn" id="editBtn" onclick="editText()">수정 요청</button>
+      </div>
+    </div>
+  </div>
+</div>
+<footer>말렌카 코리아 B2B 전용 콘텐츠 생성기 · Powered by Claude AI</footer>
+<script>
+
+const SYSTEM = `당신은 카페 납품 디저트 브랜드 말렌카(Marlenka)의 네이버 블로그 콘텐츠 작성 전문가입니다. 제품은 허니케이크(꿀케이크)와 허니너겟만 언급하세요. 타겟은 카페 사장님이고 B2B 회원가입을 유도하세요. 핵심 강점: 상온보관 시 유통기한 2년, 해동시간 불필요(0초 서빙), 로스율 제로, 사업자가격으로 저렴하게 공급받아 높은 수익 창출, 파티시에 불필요, 유럽에서 검증된 브랜드로 맛·위생·브랜딩 모두 해결, 카페 점주 전용 마케팅툴 제공(대형배너·테이블배너·POP), 허니너겟은 커피와 세트 구성으로 가격허들 낮추고 마진 확보 가능, 완제품 그대로 판매 가능. 마크다운 기호(#, ##, **, *, -) 절대 사용 금지. 네이버 블로그에 바로 복붙 가능한 일반 텍스트로 700-1000자 작성. 마무리에 B2B몰 회원가입 유도 문구 포함. 마지막에 해시태그 5개.`;
+let rawText = '';
+document.querySelectorAll('.tag').forEach(t => t.addEventListener('click', () => t.classList.toggle('on')));
+async function callAPI(system, userContent) {
+  const res = await fetch('/.netlify/functions/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, season, keywords, extra, editRequest, originalText })
+  });
+  const data = await res.json();
+  return data.content?.map(c => c.text || '').join('') || '생성 실패.';
+}
+async function generate() {
+  const type = document.getElementById('type').value;
+  const season = document.getElementById('season').value;
+  const extra = document.getElementById('extra').value.trim();
+  const keywords = [...document.querySelectorAll('.tag.on')].map(t => t.dataset.v);
+  setLoading(true, 'gen');
+  try {
+    rawText = await callAPI(SYSTEM, `글유형: ${type}\n시즌: ${season}\n강조포인트: ${keywords.join(', ')}\n추가요청: ${extra||'없음'}\n\n위 조건으로 네이버 블로그 글을 작성해주세요.`);
+    renderOutput(rawText);
+  } catch(e) { renderOutput('오류가 발생했습니다. API 키를 확인해주세요.'); }
+  setLoading(false, 'gen');
+}
+async function editText() {
+  const req = document.getElementById('editInput').value.trim();
+  if (!req || !rawText) return;
+  setLoading(true, 'edit');
+  try {
+    rawText = await callAPI('아래 블로그 글에서 요청한 부분만 수정해서 전체 글을 다시 작성해주세요. 나머지는 최대한 유지하세요. 마크다운 기호 절대 사용 금지. 일반 텍스트로만 작성하세요.', `기존 글:\n${rawText}\n\n수정 요청: ${req}`);
+    renderOutput(rawText);
+    document.getElementById('editInput').value = '';
+  } catch(e) { alert('오류가 발생했습니다.'); }
+  setLoading(false, 'edit');
+}
+function setLoading(on, type) {
+  if (type === 'gen') {
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btnText').textContent = on ? '작성 중...' : '블로그 글 생성하기';
+    document.getElementById('genBtn').disabled = on;
+  } else {
+    document.getElementById('editBtn').disabled = on;
+    document.getElementById('editBtn').textContent = on ? '수정 중...' : '수정 요청';
+  }
+  document.getElementById('statusDot').className = 'status-dot' + (on ? ' loading' : ' ready');
+  document.getElementById('statusText').textContent = on ? (type === 'edit' ? '수정 중...' : '글 작성 중...') : '완료';
+}
+function renderOutput(text) {
+  const body = document.getElementById('outputBody');
+  body.innerHTML = '';
+  const div = document.createElement('div');
+  div.style.cssText = 'white-space:pre-wrap;font-size:14px;line-height:1.9;';
+  div.textContent = text;
+  body.appendChild(div);
+  document.getElementById('statusDot').className = 'status-dot ready';
+  document.getElementById('statusText').textContent = '글 생성 완료';
+  document.getElementById('wordBadge').textContent = `약 ${text.length}자`;
+  document.getElementById('wordBadge').style.display = 'inline';
+  document.getElementById('copyBtn').style.display = 'inline';
+  document.getElementById('dlBtn').style.display = 'inline';
+  document.getElementById('editSection').classList.add('show');
+}
+async function copyText() {
+  try {
+    await navigator.clipboard.writeText(rawText);
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '복사됨 ✓'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('copied'); }, 2000);
+  } catch(e) {}
+}
+function downloadText() {
+  const blob = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '말렌카_블로그글_' + new Date().toISOString().slice(0,10) + '.txt';
+  a.click(); URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
